@@ -7,8 +7,11 @@ import com.example.bible.data.local.BibleDatabaseHelper
 import com.example.bible.data.local.UserDatabase
 import com.example.bible.data.repository.BibleRepository
 import com.example.bible.domain.model.Book
+import com.example.bible.domain.model.Bookmark
+import com.example.bible.domain.model.Verse
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class HomeViewModel(application: Application) : AndroidViewModel(application) {
@@ -23,6 +26,16 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
+
+    val allBooks: StateFlow<List<Book>> = repository.getAllBooks()
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    val verseOfTheDay: StateFlow<Verse?> = repository.getRandomVerse()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+
+    val verseOfDayBook: StateFlow<Book?> = combine(verseOfTheDay, allBooks) { verse, books ->
+        verse?.let { v -> books.find { it.id == v.bookId } }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     val books: StateFlow<List<Book>> = combine(_selectedTestament, _searchQuery) { filter, query ->
         filter to query
@@ -51,5 +64,23 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     fun onSearchQueryChange(query: String) {
         _searchQuery.value = query
+    }
+
+    fun toggleBookmark(verse: Verse, bookName: String) {
+        viewModelScope.launch {
+            if (verse.isFavorite) {
+                repository.removeBookmarkByVerseId(verse.id)
+            } else {
+                repository.addBookmark(
+                    Bookmark(
+                        verseId = verse.id,
+                        bookName = bookName,
+                        chapter = verse.chapter,
+                        verseNumber = verse.verseNumber,
+                        verseText = verse.text,
+                    ),
+                )
+            }
+        }
     }
 }

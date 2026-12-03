@@ -1,28 +1,41 @@
 package com.example.bible.ui.ecrans
 
+import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Book
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.FormatQuote
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.bible.domain.model.Book
+import com.example.bible.domain.model.Verse
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -30,18 +43,34 @@ fun HomeScreen(
     viewModel: HomeViewModel = viewModel(),
     onBookChapterSelected: (Book, Int) -> Unit = { _, _ -> },
 ) {
+    val context = LocalContext.current
     val books by viewModel.books.collectAsState()
+    val allBooks by viewModel.allBooks.collectAsState()
     val selectedTestament by viewModel.selectedTestament.collectAsState()
     val searchQuery by viewModel.searchQuery.collectAsState()
+    val verseOfDay by viewModel.verseOfTheDay.collectAsState()
+    val verseOfDayBook by viewModel.verseOfDayBook.collectAsState()
+
+    // États pour les modals de sélection
+    var showBookSelectionModal by remember { mutableStateOf(false) }
     var selectedBookForChapter by remember { mutableStateOf<Book?>(null) }
+
+    // Reprendre la lecture (par défaut Jean 3 si non sélectionné)
+    val defaultBook = remember(allBooks) { allBooks.find { it.name.contains("Jean", ignoreCase = true) } ?: allBooks.firstOrNull() }
+    val resumeBook = defaultBook
+    val resumeChapter = 3
+
+    val scrollState = rememberScrollState()
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .verticalScroll(scrollState)
+            .padding(horizontal = 18.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
-        // En-tête
+        // --- 1. A. EN-TÊTE COMPACT ---
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -55,7 +84,7 @@ fun HomeScreen(
                     color = MaterialTheme.colorScheme.primary,
                 )
                 Text(
-                    text = "Louis Segond",
+                    text = "Traduction Louis Segond",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.secondary,
                     fontWeight = FontWeight.Medium,
@@ -63,7 +92,7 @@ fun HomeScreen(
             }
             Box(
                 modifier = Modifier
-                    .size(44.dp)
+                    .size(42.dp)
                     .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.primaryContainer),
                 contentAlignment = Alignment.Center,
@@ -76,156 +105,275 @@ fun HomeScreen(
             }
         }
 
-        Spacer(modifier = Modifier.height(14.dp))
+        // --- 2. B. VERSET DU JOUR ---
+        verseOfDay?.let { verse ->
+            val bookName = verseOfDayBook?.name ?: "Psaumes"
+            VerseOfDayCard(
+                verse = verse,
+                bookName = bookName,
+                onFavoriteToggle = { viewModel.toggleBookmark(verse, bookName) },
+                onShare = {
+                    val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_SUBJECT, "Verset du jour - La Sainte Bible")
+                        putExtra(
+                            Intent.EXTRA_TEXT,
+                            "\"${verse.text}\"\n— $bookName ${verse.chapter}:${verse.verseNumber} (La Sainte Bible)",
+                        )
+                    }
+                    context.startActivity(Intent.createChooser(shareIntent, "Partager le verset"))
+                },
+                onReadChapter = {
+                    verseOfDayBook?.let { b ->
+                        onBookChapterSelected(b, verse.chapter)
+                    }
+                },
+            )
+        }
 
-        // Carte principale de présentation
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(18.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.primaryContainer,
-            ),
-            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        ) {
-            Column(
-                modifier = Modifier.padding(18.dp),
+        // --- 3. C. REPRENDRE MA LECTURE ---
+        resumeBook?.let { b ->
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onBookChapterSelected(b, resumeChapter) },
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                ),
+                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
             ) {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(
-                        text = "Votre Bible",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onPrimary,
-                    )
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.secondary,
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(14.dp),
                     ) {
-                        Text(
-                            text = "66 Livres",
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSecondary,
-                        )
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.primary),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.PlayArrow,
+                                contentDescription = "Reprendre",
+                                tint = MaterialTheme.colorScheme.onPrimary,
+                                modifier = Modifier.size(24.dp),
+                            )
+                        }
+                        Column {
+                            Text(
+                                text = "Reprendre ma lecture",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Text(
+                                text = "${b.name} - Chapitre $resumeChapter",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        }
                     }
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                        contentDescription = "Ouvrir",
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
                 }
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(
-                    text = "Explorez les Saintes Écritures, recherchez des versets et lisez la Parole de Dieu.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f),
-                    lineHeight = 18.sp,
+            }
+        }
+
+        // --- 4. D. EXPLORER LA BIBLE (ACCÈS PAR TESTAMENT) ---
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(
+                text = "Explorer la Bible",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary,
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                // Carte Ancien Testament
+                TestamentCard(
+                    title = "Ancien Testament",
+                    subtitle = "39 livres",
+                    description = "De la Genèse à Malachie",
+                    badgeColor = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.weight(1f),
+                    onClick = {
+                        viewModel.selectTestament("AT")
+                        viewModel.onSearchQueryChange("")
+                        showBookSelectionModal = true
+                    },
+                )
+
+                // Carte Nouveau Testament
+                TestamentCard(
+                    title = "Nouveau Testament",
+                    subtitle = "27 livres",
+                    description = "De Matthieu à l'Apocalypse",
+                    badgeColor = MaterialTheme.colorScheme.secondary,
+                    modifier = Modifier.weight(1f),
+                    onClick = {
+                        viewModel.selectTestament("NT")
+                        viewModel.onSearchQueryChange("")
+                        showBookSelectionModal = true
+                    },
                 )
             }
         }
 
-        Spacer(modifier = Modifier.height(14.dp))
-
-        // Barre de recherche de livres
-        OutlinedTextField(
-            value = searchQuery,
-            onValueChange = { viewModel.onSearchQueryChange(it) },
-            placeholder = { Text("Rechercher un livre (ex: Genèse, Jean...)") },
-            leadingIcon = {
-                Icon(
-                    imageVector = Icons.Default.Search,
-                    contentDescription = "Rechercher",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+        // --- 5. E. BOUTON PRINCIPAL "EXPLORER LES 66 LIVRES" ---
+        Button(
+            onClick = {
+                viewModel.selectTestament("TOUS")
+                viewModel.onSearchQueryChange("")
+                showBookSelectionModal = true
             },
-            trailingIcon = {
-                if (searchQuery.isNotEmpty()) {
-                    IconButton(onClick = { viewModel.onSearchQueryChange("") }) {
-                        Icon(
-                            imageVector = Icons.Default.Close,
-                            contentDescription = "Effacer",
-                        )
-                    }
-                }
-            },
-            singleLine = true,
-            shape = RoundedCornerShape(14.dp),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = MaterialTheme.colorScheme.primary,
-                unfocusedBorderColor = MaterialTheme.colorScheme.outline,
-                focusedContainerColor = MaterialTheme.colorScheme.surface,
-                unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(52.dp),
+            shape = RoundedCornerShape(16.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
             ),
-            modifier = Modifier.fillMaxWidth(),
-        )
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        // Sélecteurs par Testament
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            elevation = ButtonDefaults.buttonElevation(defaultElevation = 2.dp),
         ) {
-            TestamentFilterChip(
-                label = "Tous (66)",
-                selected = selectedTestament == "TOUS",
-                onClick = { viewModel.selectTestament("TOUS") },
-                modifier = Modifier.weight(1f),
+            Icon(
+                imageVector = Icons.Default.Book,
+                contentDescription = null,
+                modifier = Modifier.size(20.dp),
             )
-            TestamentFilterChip(
-                label = "Ancien (39)",
-                selected = selectedTestament == "AT",
-                onClick = { viewModel.selectTestament("AT") },
-                modifier = Modifier.weight(1f),
+            Spacer(modifier = Modifier.width(10.dp))
+            Text(
+                text = "Explorer les 66 livres",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
             )
-            TestamentFilterChip(
-                label = "Nouveau (27)",
-                selected = selectedTestament == "NT",
-                onClick = { viewModel.selectTestament("NT") },
-                modifier = Modifier.weight(1f),
-            )
-        }
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        // Grille des livres
-        if (books.isEmpty()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f),
-                contentAlignment = Alignment.Center,
-            ) {
-                if (searchQuery.isNotEmpty()) {
-                    Text(
-                        text = "Aucun livre trouvé pour \"$searchQuery\"",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                } else {
-                    CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
-                }
-            }
-        } else {
-            LazyVerticalGrid(
-                columns = GridCells.Fixed(2),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f),
-            ) {
-                items(books, key = { it.id }) { book ->
-                    ModernBookCard(
-                        book = book,
-                        onClick = { selectedBookForChapter = book },
-                    )
-                }
-            }
         }
     }
 
-    // Modal / Dialog de sélection de chapitre
+    // --- MODAL DE SÉLECTION DES LIVRES (Écran dédié) ---
+    if (showBookSelectionModal) {
+        AlertDialog(
+            onDismissRequest = { showBookSelectionModal = false },
+            title = {
+                Column {
+                    Text(
+                        text = when (selectedTestament) {
+                            "AT" -> "Ancien Testament (39 livres)"
+                            "NT" -> "Nouveau Testament (27 livres)"
+                            else -> "Les 66 Livres de la Bible"
+                        },
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    // Barre de recherche de livres
+                    OutlinedTextField(
+                        value = searchQuery,
+                        onValueChange = { viewModel.onSearchQueryChange(it) },
+                        placeholder = { Text("Rechercher un livre...") },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Default.Search,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        },
+                        trailingIcon = {
+                            if (searchQuery.isNotEmpty()) {
+                                IconButton(onClick = { viewModel.onSearchQueryChange("") }) {
+                                    Icon(Icons.Default.Close, contentDescription = "Effacer")
+                                }
+                            }
+                        },
+                        singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            },
+            text = {
+                if (books.isEmpty()) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(200.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = "Aucun livre trouvé",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                } else {
+                    LazyVerticalGrid(
+                        columns = GridCells.Fixed(2),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 360.dp),
+                    ) {
+                        items(books, key = { it.id }) { book ->
+                            Card(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        selectedBookForChapter = book
+                                    },
+                                shape = RoundedCornerShape(12.dp),
+                                colors = CardDefaults.cardColors(
+                                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                                ),
+                            ) {
+                                Column(modifier = Modifier.padding(10.dp)) {
+                                    Text(
+                                        text = book.name,
+                                        fontWeight = FontWeight.Bold,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Text(
+                                        text = "${book.chapters} chapitres",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        fontSize = 11.sp,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showBookSelectionModal = false }) {
+                    Text("Fermer", color = MaterialTheme.colorScheme.primary)
+                }
+            },
+            containerColor = MaterialTheme.colorScheme.surface,
+            shape = RoundedCornerShape(20.dp),
+        )
+    }
+
+    // --- MODAL DE SÉLECTION DU CHAPITRE ---
     selectedBookForChapter?.let { book ->
         AlertDialog(
             onDismissRequest = { selectedBookForChapter = null },
@@ -261,6 +409,7 @@ fun HomeScreen(
                                 .clickable {
                                     onBookChapterSelected(book, chapterNum)
                                     selectedBookForChapter = null
+                                    showBookSelectionModal = false
                                 },
                             shape = RoundedCornerShape(10.dp),
                             color = MaterialTheme.colorScheme.secondaryContainer,
@@ -290,39 +439,117 @@ fun HomeScreen(
 }
 
 @Composable
-fun TestamentFilterChip(
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
+fun VerseOfDayCard(
+    verse: Verse,
+    bookName: String,
+    onFavoriteToggle: () -> Unit,
+    onShare: () -> Unit,
+    onReadChapter: () -> Unit,
 ) {
-    Surface(
-        modifier = modifier
-            .height(38.dp)
-            .clickable { onClick() },
-        shape = RoundedCornerShape(12.dp),
-        color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.primaryContainer,
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
     ) {
-        Box(contentAlignment = Alignment.Center) {
+        Column(
+            modifier = Modifier.padding(18.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.FormatQuote,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.secondary,
+                        modifier = Modifier.size(20.dp),
+                    )
+                    Text(
+                        text = "VERSET DU JOUR",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.secondary,
+                        letterSpacing = 1.sp,
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
             Text(
-                text = label,
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                text = "\"${verse.text}\"",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onPrimary,
+                lineHeight = 22.sp,
+                fontSize = 15.sp,
             )
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            Text(
+                text = "— $bookName ${verse.chapter}:${verse.verseNumber}",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.secondary,
+            )
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    IconButton(onClick = onFavoriteToggle) {
+                        Icon(
+                            imageVector = if (verse.isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                            contentDescription = "Favori",
+                            tint = MaterialTheme.colorScheme.secondary,
+                        )
+                    }
+                    IconButton(onClick = onShare) {
+                        Icon(
+                            imageVector = Icons.Default.Share,
+                            contentDescription = "Partager",
+                            tint = MaterialTheme.colorScheme.onPrimary,
+                        )
+                    }
+                }
+
+                TextButton(onClick = onReadChapter) {
+                    Text(
+                        text = "Lire le chapitre",
+                        color = MaterialTheme.colorScheme.secondary,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+            }
         }
     }
 }
 
 @Composable
-fun ModernBookCard(
-    book: Book,
+fun TestamentCard(
+    title: String,
+    subtitle: String,
+    description: String,
+    badgeColor: Color,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     Card(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick),
+            .clickable { onClick() },
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface,
@@ -330,50 +557,37 @@ fun ModernBookCard(
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
     ) {
         Column(
-            modifier = Modifier.padding(12.dp),
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-                modifier = Modifier.fillMaxWidth(),
+            Surface(
+                shape = RoundedCornerShape(8.dp),
+                color = badgeColor.copy(alpha = 0.15f),
             ) {
-                Icon(
-                    imageVector = Icons.Default.Book,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                    tint = MaterialTheme.colorScheme.secondary,
+                Text(
+                    text = subtitle,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = badgeColor,
                 )
-                Surface(
-                    shape = RoundedCornerShape(6.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant,
-                ) {
-                    Text(
-                        text = book.testament,
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                }
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
-
             Text(
-                text = book.name,
-                fontWeight = FontWeight.Bold,
+                text = title,
                 style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary,
                 maxLines = 1,
             )
 
-            Spacer(modifier = Modifier.height(2.dp))
-
             Text(
-                text = "${book.chapters} chapitres",
+                text = description,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontSize = 12.sp,
+                fontSize = 11.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
