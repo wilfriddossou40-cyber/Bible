@@ -14,9 +14,12 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.bible.ui.ecrans.FavoritesScreen
 import com.example.bible.ui.ecrans.HomeScreen
 import com.example.bible.ui.ecrans.ReadingScreen
+import com.example.bible.ui.ecrans.ReadingViewModel
 import com.example.bible.ui.ecrans.SearchScreen
 import com.example.bible.ui.theme.BibleTheme
 
@@ -35,34 +38,58 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun MainApp() {
     var selectedTab by remember { mutableIntStateOf(0) }
+    val readingViewModel: ReadingViewModel = viewModel()
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         bottomBar = {
-            NavigationBar {
+            NavigationBar(
+                containerColor = MaterialTheme.colorScheme.surface,
+                tonalElevation = 8.dp,
+            ) {
                 NavigationBarItem(
                     selected = selectedTab == 0,
                     onClick = { selectedTab = 0 },
                     icon = { Icon(Icons.Default.Home, contentDescription = "Accueil") },
                     label = { Text("Accueil") },
+                    colors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = MaterialTheme.colorScheme.primary,
+                        selectedTextColor = MaterialTheme.colorScheme.primary,
+                        indicatorColor = MaterialTheme.colorScheme.secondaryContainer,
+                    ),
                 )
                 NavigationBarItem(
                     selected = selectedTab == 1,
                     onClick = { selectedTab = 1 },
                     icon = { Icon(Icons.Default.Book, contentDescription = "Lecture") },
                     label = { Text("Lecture") },
+                    colors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = MaterialTheme.colorScheme.primary,
+                        selectedTextColor = MaterialTheme.colorScheme.primary,
+                        indicatorColor = MaterialTheme.colorScheme.secondaryContainer,
+                    ),
                 )
                 NavigationBarItem(
                     selected = selectedTab == 2,
                     onClick = { selectedTab = 2 },
                     icon = { Icon(Icons.Default.Favorite, contentDescription = "Favoris") },
                     label = { Text("Favoris") },
+                    colors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = MaterialTheme.colorScheme.primary,
+                        selectedTextColor = MaterialTheme.colorScheme.primary,
+                        indicatorColor = MaterialTheme.colorScheme.secondaryContainer,
+                    ),
                 )
                 NavigationBarItem(
                     selected = selectedTab == 3,
                     onClick = { selectedTab = 3 },
                     icon = { Icon(Icons.Default.Search, contentDescription = "Recherche") },
                     label = { Text("Recherche") },
+                    colors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = MaterialTheme.colorScheme.primary,
+                        selectedTextColor = MaterialTheme.colorScheme.primary,
+                        indicatorColor = MaterialTheme.colorScheme.secondaryContainer,
+                    ),
                 )
             }
         },
@@ -71,10 +98,19 @@ fun MainApp() {
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
+            color = MaterialTheme.colorScheme.background,
         ) {
             when (selectedTab) {
-                0 -> HomeScreen()
-                1 -> ReadingScreen()
+                0 -> HomeScreen(
+                    onBookChapterSelected = { book, chapter ->
+                        readingViewModel.loadChapter(book.id, chapter)
+                        selectedTab = 1
+                    },
+                )
+                1 -> ReadingScreen(
+                    viewModel = readingViewModel,
+                    onBackToHome = { selectedTab = 0 },
+                )
                 2 -> FavoritesScreen()
                 3 -> SearchScreen()
             }

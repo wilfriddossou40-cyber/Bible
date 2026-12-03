@@ -8,14 +8,14 @@ import com.example.bible.domain.model.Book
 @Entity(tableName = "books")
 data class BookEntity(
     @PrimaryKey val id: Int,
-    @ColumnInfo(name = "osis") val osis: String,
+    @ColumnInfo(name = "osis") val osis: String?,
     @ColumnInfo(name = "name") val name: String,
     @ColumnInfo(name = "testament") val testament: String,
     @ColumnInfo(name = "chapters") val chapters: Int,
 ) {
     fun toDomain(): Book = Book(
         id = id,
-        osis = osis,
+        osis = osis ?: "",
         name = name,
         testament = testament,
         chapters = chapters,

@@ -6,11 +6,10 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import com.example.bible.data.local.dao.BibleDao
 import com.example.bible.data.local.entity.BookEntity
-import com.example.bible.data.local.entity.BookmarkEntity
 import com.example.bible.data.local.entity.VerseEntity
 
 @Database(
-    entities = [BookEntity::class, VerseEntity::class, BookmarkEntity::class],
+    entities = [BookEntity::class, VerseEntity::class],
     version = 1,
     exportSchema = false,
 )

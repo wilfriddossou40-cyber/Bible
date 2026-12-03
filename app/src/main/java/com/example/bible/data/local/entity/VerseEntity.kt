@@ -12,6 +12,7 @@ data class VerseEntity(
     @ColumnInfo(name = "chapter") val chapter: Int,
     @ColumnInfo(name = "verse") val verse: Int,
     @ColumnInfo(name = "text") val text: String,
+    @ColumnInfo(name = "lines") val lines: String? = null,
 ) {
     fun toDomain(isFavorite: Boolean = false): Verse = Verse(
         id = id,
