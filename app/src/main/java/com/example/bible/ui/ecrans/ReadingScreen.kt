@@ -104,55 +104,47 @@ fun ReadingScreen(
         },
         bottomBar = {
             Surface(
-                tonalElevation = 6.dp,
+                tonalElevation = 2.dp,
                 color = MaterialTheme.colorScheme.surface,
-                shadowElevation = 8.dp,
+                shadowElevation = 4.dp,
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                        .padding(horizontal = 16.dp, vertical = 6.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Button(
+                    TextButton(
                         onClick = { viewModel.previousChapter() },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                            contentColor = MaterialTheme.colorScheme.primary,
-                        ),
-                        shape = RoundedCornerShape(12.dp),
+                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp),
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Précédent",
-                            modifier = Modifier.size(18.dp),
+                            modifier = Modifier.size(15.dp),
                         )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(text = "Précédent")
+                        Spacer(modifier = Modifier.width(3.dp))
+                        Text(text = "Précédent", fontSize = 13.sp, fontWeight = FontWeight.Medium)
                     }
 
                     Text(
                         text = "${book?.name ?: ""} $chapter",
                         fontWeight = FontWeight.Bold,
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.primary,
                     )
 
-                    Button(
+                    TextButton(
                         onClick = { viewModel.nextChapter() },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.primary,
-                            contentColor = MaterialTheme.colorScheme.onPrimary,
-                        ),
-                        shape = RoundedCornerShape(12.dp),
+                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp),
                     ) {
-                        Text(text = "Suivant")
-                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(text = "Suivant", fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                        Spacer(modifier = Modifier.width(3.dp))
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                             contentDescription = "Suivant",
-                            modifier = Modifier.size(18.dp),
+                            modifier = Modifier.size(15.dp),
                         )
                     }
                 }
@@ -175,7 +167,7 @@ fun ReadingScreen(
                     .fillMaxSize()
                     .padding(innerPadding)
                     .background(MaterialTheme.colorScheme.background),
-                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
+                contentPadding = PaddingValues(start = 20.dp, top = 16.dp, end = 20.dp, bottom = 90.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 items(verses, key = { it.id }) { verse ->
@@ -207,7 +199,7 @@ fun ReadingScreen(
                             modifier = Modifier.weight(1f),
                         )
 
-                        // Bouton Partager (Ouvre le choix Carte Image ou Texte Brut)
+                        // Bouton Partager (Ouvre le choix Carte Image ou Texte Simple)
                         IconButton(
                             onClick = { verseToShare = verse },
                             modifier = Modifier.size(32.dp),

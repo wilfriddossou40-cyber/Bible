@@ -37,13 +37,10 @@ object VerseImageShareHelper {
                 file,
             )
 
+            // Partager UNIQUEMENT l'image (pas de texte brut associé)
             val intent = Intent(Intent.ACTION_SEND).apply {
                 type = "image/png"
                 putExtra(Intent.EXTRA_STREAM, uri)
-                putExtra(
-                    Intent.EXTRA_TEXT,
-                    "\"${verse.text}\"\n— $bookName ${verse.chapter}:${verse.verseNumber}",
-                )
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
@@ -75,40 +72,41 @@ object VerseImageShareHelper {
         }
         canvas.drawRect(40f, 40f, (width - 40).toFloat(), (height - 40).toFloat(), borderPaint)
 
-        // 3. Texte du Verset (Centré et épuré)
+        // 3. Texte du Verset (Ajusté pour ne jamais croiser la référence)
         val textPaint = TextPaint().apply {
             color = Color.parseColor("#FFFFFF")
-            textSize = 52f
+            textSize = 46f
             typeface = Typeface.create(Typeface.SERIF, Typeface.NORMAL)
             flags = flags or Paint.ANTI_ALIAS_FLAG
         }
 
-        val padding = 120
+        val padding = 130
         val textWidth = width - (padding * 2)
         val textString = "“ ${verse.text} ”"
 
         val staticLayout = StaticLayout.Builder.obtain(textString, 0, textString.length, textPaint, textWidth)
             .setAlignment(Layout.Alignment.ALIGN_CENTER)
-            .setLineSpacing(16f, 1.25f)
+            .setLineSpacing(14f, 1.2f)
             .build()
 
         canvas.save()
         val textHeight = staticLayout.height
-        val startY = (height - textHeight) / 2f - 30f
-        canvas.translate(padding.toFloat(), startY)
+        // Placer le texte un peu plus haut pour laisser de l'espace à la référence en bas
+        val startY = ((height - textHeight) / 2f) - 60f
+        canvas.translate(padding.toFloat(), startY.coerceAtLeast(180f))
         staticLayout.draw(canvas)
         canvas.restore()
 
-        // 4. Référence en bas (ex: Jean 3:16)
+        // 4. Référence en bas (Bien séparée et centrée)
         val refPaint = TextPaint().apply {
             color = Color.parseColor("#D5AA63")
-            textSize = 46f
+            textSize = 42f
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
             textAlign = Paint.Align.CENTER
             flags = flags or Paint.ANTI_ALIAS_FLAG
         }
         val reference = "— $bookName ${verse.chapter}:${verse.verseNumber}"
-        canvas.drawText(reference, (width / 2).toFloat(), (height - 180).toFloat(), refPaint)
+        canvas.drawText(reference, (width / 2).toFloat(), (height - 160).toFloat(), refPaint)
 
         return bitmap
     }

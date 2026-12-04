@@ -234,7 +234,7 @@ fun HomeScreen(
             }
         }
 
-        // --- 5. BOUTON PRINCIPAL "EXPLORER LES 66 LIVRES" ---
+        // --- 5. BOUTON PRINCIPAL "EXPLORER LES LIVRES DE LA BIBLE" ---
         Button(
             onClick = {
                 viewModel.selectTestament("TOUS")
@@ -258,7 +258,7 @@ fun HomeScreen(
             )
             Spacer(modifier = Modifier.width(10.dp))
             Text(
-                text = "Explorer les 66 livres de la Bible",
+                text = "Explorer les livres de la Bible",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
             )
@@ -286,7 +286,7 @@ fun HomeScreen(
                         text = when (selectedTestament) {
                             "AT" -> "Ancien Testament (39 livres)"
                             "NT" -> "Nouveau Testament (27 livres)"
-                            else -> "Bibliothèque (66 livres)"
+                            else -> "Bibliothèque de la Bible"
                         },
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,

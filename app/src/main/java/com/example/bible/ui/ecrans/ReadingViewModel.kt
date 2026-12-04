@@ -37,10 +37,21 @@ class ReadingViewModel(application: Application) : AndroidViewModel(application)
         books.find { it.id == bookId }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
-    val currentVerses: StateFlow<List<Verse>> = combine(_currentBookId, _currentChapter) { bookId, chapter ->
+    private val rawVerses: Flow<List<Verse>> = combine(_currentBookId, _currentChapter) { bookId, chapter ->
         bookId to chapter
     }.flatMapLatest { (bookId, chapter) ->
         repository.getVersesForChapter(bookId, chapter)
+    }
+
+    // Combine les versets avec la liste des favoris pour mettre à jour isFavorite en temps réel
+    val currentVerses: StateFlow<List<Verse>> = combine(
+        rawVerses,
+        repository.getAllBookmarks(),
+    ) { verses, bookmarks ->
+        val bookmarkedIds = bookmarks.map { it.verseId }.toSet()
+        verses.map { verse ->
+            verse.copy(isFavorite = verse.id in bookmarkedIds)
+        }
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),

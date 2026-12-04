@@ -14,14 +14,19 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.bible.data.local.BibleDatabaseHelper
 import com.example.bible.ui.ecrans.FavoritesScreen
 import com.example.bible.ui.ecrans.HomeScreen
 import com.example.bible.ui.ecrans.ReadingScreen
 import com.example.bible.ui.ecrans.ReadingViewModel
 import com.example.bible.ui.ecrans.SearchScreen
+import com.example.bible.ui.ecrans.SplashLoadingScreen
 import com.example.bible.ui.theme.BibleTheme
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -29,9 +34,34 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             BibleTheme {
-                MainApp()
+                RootApp()
             }
         }
+    }
+}
+
+@Composable
+fun RootApp() {
+    val context = LocalContext.current
+    var isDbReady by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        withContext(Dispatchers.IO) {
+            // Initialisation / vérification de la base de données en arrière-plan
+            try {
+                val helper = BibleDatabaseHelper(context)
+                helper.getAllBooks() // Force la copie de l'asset si absent
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }
+        isDbReady = true
+    }
+
+    if (!isDbReady) {
+        SplashLoadingScreen()
+    } else {
+        MainApp()
     }
 }
 

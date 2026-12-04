@@ -96,7 +96,7 @@ fun ShareOptionsDialog(
                     }
                 }
 
-                // Option 2 : Partager le texte brut
+                // Option 2 : Partager en texte simple
                 OutlinedCard(
                     onClick = {
                         val shareIntent = Intent(Intent.ACTION_SEND).apply {
@@ -129,7 +129,7 @@ fun ShareOptionsDialog(
                         )
                         Column {
                             Text(
-                                text = "Partager le texte brut",
+                                text = "Partager en texte simple",
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface,

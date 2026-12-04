@@ -34,8 +34,14 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     val allBooks: StateFlow<List<Book>> = repository.getAllBooks()
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
-    val verseOfTheDay: StateFlow<Verse?> = repository.getRandomVerse()
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+    val verseOfTheDay: StateFlow<Verse?> = combine(
+        repository.getRandomVerse(),
+        repository.getAllBookmarks(),
+    ) { verse, bookmarks ->
+        verse?.let { v ->
+            v.copy(isFavorite = bookmarks.any { it.verseId == v.id })
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     val verseOfDayBook: StateFlow<Book?> = combine(verseOfTheDay, allBooks) { verse, books ->
         verse?.let { v -> books.find { it.id == v.bookId } }

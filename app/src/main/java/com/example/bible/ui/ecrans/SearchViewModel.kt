@@ -16,6 +16,7 @@ data class SearchUiState(
     val query: String = "",
     val isLoading: Boolean = false,
     val verses: List<Verse> = emptyList(),
+    val matchingBooks: List<Book> = emptyList(),
     val bookNames: Map<Int, String> = emptyMap(),
     val errorMessage: String? = null,
     val hasSearched: Boolean = false,
@@ -32,23 +33,24 @@ class SearchViewModel(application: Application) : AndroidViewModel(application) 
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
 
-    // debounce limite les requêtes ; flatMapLatest annule le flux de la recherche précédente.
+    // debounce à 150ms pour une recherche ultra-rapide et sans lenteur
     val searchState: StateFlow<SearchUiState> = _searchQuery
-        .debounce(300)
+        .debounce(150)
         .flatMapLatest { query ->
             if (query.isBlank()) {
                 flowOf(SearchUiState(query = query))
             } else {
                 flow {
                     emit(SearchUiState(query = query, isLoading = true))
-                    val bookNames = repository.getAllBooks()
-                        .first()
-                        .associate { book: Book -> book.id to book.name }
+                    val allBooks = repository.getAllBooks().first()
+                    val bookNames = allBooks.associate { book: Book -> book.id to book.name }
+                    val matchingBooks = allBooks.filter { it.name.contains(query, ignoreCase = true) }
                     val verses = repository.searchVerses(query).first()
                     emit(
                         SearchUiState(
                             query = query,
                             verses = verses,
+                            matchingBooks = matchingBooks,
                             bookNames = bookNames,
                             hasSearched = true,
                         ),
