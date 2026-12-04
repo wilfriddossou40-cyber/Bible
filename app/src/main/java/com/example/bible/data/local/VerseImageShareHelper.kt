@@ -22,14 +22,18 @@ object VerseImageShareHelper {
     fun shareVerseAsImage(context: Context, verse: Verse, bookName: String) {
         try {
             val bitmap = generateVerseBitmap(verse, bookName)
-            val file = File(context.cacheDir, "verset_partage.png")
+            val imagesDir = File(context.cacheDir, "images")
+            if (!imagesDir.exists()) {
+                imagesDir.mkdirs()
+            }
+            val file = File(imagesDir, "verset_partage.png")
             FileOutputStream(file).use { out ->
                 bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
             }
 
             val uri: Uri = FileProvider.getUriForFile(
                 context,
-                "${context.packageName}.fileprovider",
+                "com.example.bible.fileprovider",
                 file,
             )
 
@@ -38,7 +42,7 @@ object VerseImageShareHelper {
                 putExtra(Intent.EXTRA_STREAM, uri)
                 putExtra(
                     Intent.EXTRA_TEXT,
-                    "🕊️ \"${verse.text}\"\n— $bookName ${verse.chapter}:${verse.verseNumber}\n(La Sainte Bible • Louis Segond)",
+                    "\"${verse.text}\"\n— $bookName ${verse.chapter}:${verse.verseNumber}",
                 )
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -50,7 +54,7 @@ object VerseImageShareHelper {
             context.startActivity(chooser)
         } catch (e: Exception) {
             e.printStackTrace()
-            Toast.makeText(context, "Erreur lors du partage de l'image", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, "Erreur: ${e.localizedMessage}", Toast.LENGTH_LONG).show()
         }
     }
 
@@ -71,57 +75,40 @@ object VerseImageShareHelper {
         }
         canvas.drawRect(40f, 40f, (width - 40).toFloat(), (height - 40).toFloat(), borderPaint)
 
-        // 3. En-tête (LA SAINTE BIBLE)
-        val titlePaint = TextPaint().apply {
-            color = Color.parseColor("#D5AA63")
-            textSize = 38f
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-            textAlign = Paint.Align.CENTER
-            flags = flags or Paint.ANTI_ALIAS_FLAG
-        }
-        canvas.drawText("LA SAINTE BIBLE • LOUIS SEGOND", (width / 2).toFloat(), 130f, titlePaint)
-
-        // 4. Ligne de séparation dorée
-        val linePaint = Paint().apply {
-            color = Color.parseColor("#D5AA63")
-            strokeWidth = 3f
-        }
-        canvas.drawLine(150f, 170f, (width - 150).toFloat(), 170f, linePaint)
-
-        // 5. Texte du Verset
+        // 3. Texte du Verset (Centré et épuré)
         val textPaint = TextPaint().apply {
             color = Color.parseColor("#FFFFFF")
-            textSize = 50f
+            textSize = 52f
             typeface = Typeface.create(Typeface.SERIF, Typeface.NORMAL)
             flags = flags or Paint.ANTI_ALIAS_FLAG
         }
 
-        val padding = 100
+        val padding = 120
         val textWidth = width - (padding * 2)
         val textString = "“ ${verse.text} ”"
 
         val staticLayout = StaticLayout.Builder.obtain(textString, 0, textString.length, textPaint, textWidth)
             .setAlignment(Layout.Alignment.ALIGN_CENTER)
-            .setLineSpacing(14f, 1.25f)
+            .setLineSpacing(16f, 1.25f)
             .build()
 
         canvas.save()
         val textHeight = staticLayout.height
-        val startY = (height - textHeight) / 2f - 40f
+        val startY = (height - textHeight) / 2f - 30f
         canvas.translate(padding.toFloat(), startY)
         staticLayout.draw(canvas)
         canvas.restore()
 
-        // 6. Référence en bas (ex: Jean 3:16)
+        // 4. Référence en bas (ex: Jean 3:16)
         val refPaint = TextPaint().apply {
             color = Color.parseColor("#D5AA63")
-            textSize = 44f
+            textSize = 46f
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
             textAlign = Paint.Align.CENTER
             flags = flags or Paint.ANTI_ALIAS_FLAG
         }
         val reference = "— $bookName ${verse.chapter}:${verse.verseNumber}"
-        canvas.drawText(reference, (width / 2).toFloat(), (height - 150).toFloat(), refPaint)
+        canvas.drawText(reference, (width / 2).toFloat(), (height - 180).toFloat(), refPaint)
 
         return bitmap
     }

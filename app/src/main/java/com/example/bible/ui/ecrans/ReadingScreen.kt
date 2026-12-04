@@ -18,12 +18,12 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.bible.data.local.VerseImageShareHelper
+import com.example.bible.domain.model.Verse
+import com.example.bible.ui.composants.ShareOptionsDialog
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -31,12 +31,13 @@ fun ReadingScreen(
     viewModel: ReadingViewModel = viewModel(),
     onBackToHome: () -> Unit = {},
 ) {
-    val context = LocalContext.current
     val verses by viewModel.currentVerses.collectAsState()
     val book by viewModel.currentBook.collectAsState()
     val chapter by viewModel.currentChapter.collectAsState()
     var fontSize by remember { mutableIntStateOf(17) }
     val listState = rememberLazyListState()
+
+    var verseToShare by remember { mutableStateOf<Verse?>(null) }
 
     // Scroll back to top whenever chapter or book changes
     LaunchedEffect(book?.id, chapter) {
@@ -206,14 +207,14 @@ fun ReadingScreen(
                             modifier = Modifier.weight(1f),
                         )
 
-                        // Bouton Partager en Image
+                        // Bouton Partager (Ouvre le choix Carte Image ou Texte Brut)
                         IconButton(
-                            onClick = { VerseImageShareHelper.shareVerseAsImage(context, verse, book?.name ?: "") },
+                            onClick = { verseToShare = verse },
                             modifier = Modifier.size(32.dp),
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Share,
-                                contentDescription = "Partager en image",
+                                contentDescription = "Partager",
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
@@ -237,5 +238,14 @@ fun ReadingScreen(
                 }
             }
         }
+    }
+
+    // --- DIALOGUE DE CHOIX DE PARTAGE ---
+    verseToShare?.let { verse ->
+        ShareOptionsDialog(
+            verse = verse,
+            bookName = book?.name ?: "",
+            onDismiss = { verseToShare = null },
+        )
     }
 }
