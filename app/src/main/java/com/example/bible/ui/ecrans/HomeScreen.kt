@@ -1,5 +1,6 @@
 package com.example.bible.ui.ecrans
 
+import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -69,201 +70,224 @@ fun HomeScreen(
 
     val scrollState = rememberScrollState()
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .verticalScroll(scrollState)
-            .padding(horizontal = 20.dp, vertical = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(24.dp),
-    ) {
-        // --- 1. EN-TÊTE ÉLÉGANT & MINIMALISTE ---
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
+    if (allBooks.isEmpty()) {
+        // Écran de chargement brandé (supprime tout flash blanc)
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.primary),
+            contentAlignment = Alignment.Center,
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                CircularProgressIndicator(color = MaterialTheme.colorScheme.secondary)
                 Text(
-                    text = "La Sainte Bible",
-                    style = MaterialTheme.typography.headlineLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-                Text(
-                    text = "Traduction Louis Segond",
+                    text = "Chargement de La Sainte Bible...",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.secondary,
                     fontWeight = FontWeight.Medium,
                 )
             }
-            Box(
-                modifier = Modifier
-                    .size(46.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primaryContainer),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.MenuBook,
-                    contentDescription = "Bible",
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(24.dp),
-                )
-            }
         }
-
-        // --- 2. VERSET DU JOUR ---
-        verseOfDay?.let { verse ->
-            val bookName = verseOfDayBook?.name ?: "Psaumes"
-            ProfessionalVerseOfDayCard(
-                verse = verse,
-                bookName = bookName,
-                onFavoriteToggle = { viewModel.toggleBookmark(verse, bookName) },
-                onShare = {
-                    VerseImageShareHelper.shareVerseAsImage(context, verse, bookName)
-                },
-                onReadChapter = {
-                    verseOfDayBook?.let { b ->
-                        onBookChapterSelected(b, verse.chapter)
-                    }
-                },
-            )
-        }
-
-        // --- 3. REPRENDRE MA LECTURE (DYNAMIQUE) ---
-        resumeBook?.let { b ->
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { onBookChapterSelected(b, lastChapter) },
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                ),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+    } else {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background)
+                .verticalScroll(scrollState)
+                .padding(horizontal = 20.dp, vertical = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(24.dp),
+        ) {
+            // --- 1. EN-TÊTE ÉLÉGANT & MINIMALISTE ---
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Row(
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = "La Sainte Bible",
+                        style = MaterialTheme.typography.headlineLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    Text(
+                        text = "Traduction Louis Segond",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.secondary,
+                        fontWeight = FontWeight.Medium,
+                    )
+                }
+                Box(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
+                        .size(46.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primaryContainer),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(14.dp),
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(42.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.primary),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.PlayArrow,
-                                contentDescription = "Reprendre",
-                                tint = MaterialTheme.colorScheme.onPrimary,
-                                modifier = Modifier.size(22.dp),
-                            )
-                        }
-                        Column {
-                            Text(
-                                text = "Reprendre ma lecture",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                fontWeight = FontWeight.Medium,
-                            )
-                            Text(
-                                text = "${b.name} - Chapitre $lastChapter",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary,
-                            )
-                        }
-                    }
                     Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                        contentDescription = "Ouvrir",
-                        tint = MaterialTheme.colorScheme.primary,
+                        imageVector = Icons.AutoMirrored.Filled.MenuBook,
+                        contentDescription = "Bible",
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.size(24.dp),
                     )
                 }
             }
-        }
 
-        // --- 4. EXPLORER LA BIBLE (PAR TESTAMENT) ---
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(
-                text = "Explorer les Écritures",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary,
-            )
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                TestamentProCard(
-                    title = "Ancien Testament",
-                    count = "39 livres",
-                    description = "Genèse ➔ Malachie",
-                    accentColor = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.weight(1f),
-                    onClick = {
-                        viewModel.selectTestament("AT")
-                        viewModel.onSearchQueryChange("")
-                        showBookSelectionModal = true
+            // --- 2. VERSET DU JOUR ---
+            verseOfDay?.let { verse ->
+                val bookName = verseOfDayBook?.name ?: "Psaumes"
+                ProfessionalVerseOfDayCard(
+                    verse = verse,
+                    bookName = bookName,
+                    onFavoriteToggle = { viewModel.toggleBookmark(verse, bookName) },
+                    onShare = {
+                        VerseImageShareHelper.shareVerseAsImage(context, verse, bookName)
                     },
-                )
-
-                TestamentProCard(
-                    title = "Nouveau Testament",
-                    count = "27 livres",
-                    description = "Matthieu ➔ Apocalypse",
-                    accentColor = MaterialTheme.colorScheme.secondary,
-                    modifier = Modifier.weight(1f),
-                    onClick = {
-                        viewModel.selectTestament("NT")
-                        viewModel.onSearchQueryChange("")
-                        showBookSelectionModal = true
+                    onReadChapter = {
+                        verseOfDayBook?.let { b ->
+                            onBookChapterSelected(b, verse.chapter)
+                        }
                     },
                 )
             }
-        }
 
-        // --- 5. BOUTON PRINCIPAL "EXPLORER LES 66 LIVRES" ---
-        Button(
-            onClick = {
-                viewModel.selectTestament("TOUS")
-                viewModel.onSearchQueryChange("")
-                showBookSelectionModal = true
-            },
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(54.dp),
-            shape = RoundedCornerShape(16.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary,
-            ),
-            elevation = ButtonDefaults.buttonElevation(defaultElevation = 4.dp),
-        ) {
-            Icon(
-                imageVector = Icons.Default.Book,
-                contentDescription = null,
-                modifier = Modifier.size(20.dp),
-            )
-            Spacer(modifier = Modifier.width(10.dp))
-            Text(
-                text = "Explorer les 66 livres de la Bible",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-            )
-        }
+            // --- 3. REPRENDRE MA LECTURE (DYNAMIQUE) ---
+            resumeBook?.let { b ->
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onBookChapterSelected(b, lastChapter) },
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surface,
+                    ),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(42.dp)
+                                    .clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.primary),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.PlayArrow,
+                                    contentDescription = "Reprendre",
+                                    tint = MaterialTheme.colorScheme.onPrimary,
+                                    modifier = Modifier.size(22.dp),
+                                )
+                            }
+                            Column {
+                                Text(
+                                    text = "Reprendre ma lecture",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    fontWeight = FontWeight.Medium,
+                                )
+                                Text(
+                                    text = "${b.name} - Chapitre $lastChapter",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                            }
+                        }
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                            contentDescription = "Ouvrir",
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                }
+            }
 
-        Spacer(modifier = Modifier.height(16.dp))
+            // --- 4. EXPLORER LA BIBLE (PAR TESTAMENT) ---
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    text = "Explorer les Écritures",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    TestamentProCard(
+                        title = "Ancien Testament",
+                        count = "39 livres",
+                        description = "Genèse ➔ Malachie",
+                        accentColor = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.weight(1f),
+                        onClick = {
+                            viewModel.selectTestament("AT")
+                            viewModel.onSearchQueryChange("")
+                            showBookSelectionModal = true
+                        },
+                    )
+
+                    TestamentProCard(
+                        title = "Nouveau Testament",
+                        count = "27 livres",
+                        description = "Matthieu ➔ Apocalypse",
+                        accentColor = MaterialTheme.colorScheme.secondary,
+                        modifier = Modifier.weight(1f),
+                        onClick = {
+                            viewModel.selectTestament("NT")
+                            viewModel.onSearchQueryChange("")
+                            showBookSelectionModal = true
+                        },
+                    )
+                }
+            }
+
+            // --- 5. BOUTON PRINCIPAL "EXPLORER LES 66 LIVRES" ---
+            Button(
+                onClick = {
+                    viewModel.selectTestament("TOUS")
+                    viewModel.onSearchQueryChange("")
+                    showBookSelectionModal = true
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(54.dp),
+                shape = RoundedCornerShape(16.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                ),
+                elevation = ButtonDefaults.buttonElevation(defaultElevation = 4.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Book,
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp),
+                )
+                Spacer(modifier = Modifier.width(10.dp))
+                Text(
+                    text = "Explorer les 66 livres de la Bible",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+        }
     }
 
     // --- MODAL DE SÉLECTION DES LIVRES ---

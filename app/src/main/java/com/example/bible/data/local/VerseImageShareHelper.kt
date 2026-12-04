@@ -11,6 +11,7 @@ import android.net.Uri
 import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
+import android.widget.Toast
 import androidx.core.content.FileProvider
 import com.example.bible.domain.model.Verse
 import java.io.File
@@ -40,11 +41,16 @@ object VerseImageShareHelper {
                     "🕊️ \"${verse.text}\"\n— $bookName ${verse.chapter}:${verse.verseNumber}\n(La Sainte Bible • Louis Segond)",
                 )
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
 
-            context.startActivity(Intent.createChooser(intent, "Partager la carte du verset"))
+            val chooser = Intent.createChooser(intent, "Partager la carte du verset").apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(chooser)
         } catch (e: Exception) {
             e.printStackTrace()
+            Toast.makeText(context, "Erreur lors du partage de l'image", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -71,6 +77,7 @@ object VerseImageShareHelper {
             textSize = 38f
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
             textAlign = Paint.Align.CENTER
+            flags = flags or Paint.ANTI_ALIAS_FLAG
         }
         canvas.drawText("LA SAINTE BIBLE • LOUIS SEGOND", (width / 2).toFloat(), 130f, titlePaint)
 
