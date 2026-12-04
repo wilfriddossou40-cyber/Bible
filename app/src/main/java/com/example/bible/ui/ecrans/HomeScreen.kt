@@ -14,7 +14,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Book
-import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
@@ -28,14 +27,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.bible.data.local.VerseImageShareHelper
 import com.example.bible.domain.model.Book
 import com.example.bible.domain.model.Verse
-import com.example.bible.ui.composants.ShareVerseDialog
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -43,6 +43,7 @@ fun HomeScreen(
     viewModel: HomeViewModel = viewModel(),
     onBookChapterSelected: (Book, Int) -> Unit = { _, _ -> },
 ) {
+    val context = LocalContext.current
     val books by viewModel.books.collectAsState()
     val allBooks by viewModel.allBooks.collectAsState()
     val selectedTestament by viewModel.selectedTestament.collectAsState()
@@ -58,8 +59,6 @@ fun HomeScreen(
 
     var showBookSelectionModal by remember { mutableStateOf(false) }
     var selectedBookForChapter by remember { mutableStateOf<Book?>(null) }
-    var verseToShare by remember { mutableStateOf<Verse?>(null) }
-    var verseToShareBookName by remember { mutableStateOf("") }
 
     // Livre et chapitre de la dernière lecture (Dynamique)
     val lastBookId = lastRead.first
@@ -122,8 +121,7 @@ fun HomeScreen(
                 bookName = bookName,
                 onFavoriteToggle = { viewModel.toggleBookmark(verse, bookName) },
                 onShare = {
-                    verseToShare = verse
-                    verseToShareBookName = bookName
+                    VerseImageShareHelper.shareVerseAsImage(context, verse, bookName)
                 },
                 onReadChapter = {
                     verseOfDayBook?.let { b ->
@@ -266,15 +264,6 @@ fun HomeScreen(
         }
 
         Spacer(modifier = Modifier.height(16.dp))
-    }
-
-    // --- DIALOGUE DE PARTAGE STYLISÉ (CARTE DE VERSET) ---
-    verseToShare?.let { verse ->
-        ShareVerseDialog(
-            verse = verse,
-            bookName = verseToShareBookName,
-            onDismiss = { verseToShare = null },
-        )
     }
 
     // --- MODAL DE SÉLECTION DES LIVRES ---
@@ -522,7 +511,7 @@ fun ProfessionalVerseOfDayCard(
                     IconButton(onClick = onShare) {
                         Icon(
                             imageVector = Icons.Default.Share,
-                            contentDescription = "Partager",
+                            contentDescription = "Partager en image",
                             tint = MaterialTheme.colorScheme.onPrimary,
                         )
                     }

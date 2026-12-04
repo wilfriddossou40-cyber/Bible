@@ -7,17 +7,12 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.Context
-import android.content.Intent
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -28,7 +23,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.bible.domain.model.Verse
+import com.example.bible.data.local.VerseImageShareHelper
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -36,31 +31,12 @@ fun ReadingScreen(
     viewModel: ReadingViewModel = viewModel(),
     onBackToHome: () -> Unit = {},
 ) {
+    val context = LocalContext.current
     val verses by viewModel.currentVerses.collectAsState()
     val book by viewModel.currentBook.collectAsState()
     val chapter by viewModel.currentChapter.collectAsState()
-    val context = LocalContext.current
     var fontSize by remember { mutableIntStateOf(17) }
     val listState = rememberLazyListState()
-
-    fun verseReference(verse: Verse): String =
-        "${book?.name ?: ""} $chapter:${verse.verseNumber}"
-
-    fun copyVerse(verse: Verse) {
-        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        clipboard.setPrimaryClip(
-            ClipData.newPlainText("Verset biblique", "${verseReference(verse)} — ${verse.text}")
-        )
-    }
-
-    fun shareVerse(verse: Verse) {
-        val shareIntent = Intent(Intent.ACTION_SEND).apply {
-            type = "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, verseReference(verse))
-            putExtra(Intent.EXTRA_TEXT, "${verseReference(verse)} — ${verse.text}")
-        }
-        context.startActivity(Intent.createChooser(shareIntent, "Partager le verset"))
-    }
 
     // Scroll back to top whenever chapter or book changes
     LaunchedEffect(book?.id, chapter) {
@@ -155,6 +131,13 @@ fun ReadingScreen(
                         Text(text = "Précédent")
                     }
 
+                    Text(
+                        text = "${book?.name ?: ""} $chapter",
+                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+
                     Button(
                         onClick = { viewModel.nextChapter() },
                         colors = ButtonDefaults.buttonColors(
@@ -215,50 +198,36 @@ fun ReadingScreen(
                             )
                         }
 
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = verse.text,
-                                fontSize = fontSize.sp,
-                                lineHeight = (fontSize * 1.55).sp,
-                                color = MaterialTheme.colorScheme.onBackground,
-                            )
+                        Text(
+                            text = verse.text,
+                            fontSize = fontSize.sp,
+                            lineHeight = (fontSize * 1.55).sp,
+                            color = MaterialTheme.colorScheme.onBackground,
+                            modifier = Modifier.weight(1f),
+                        )
 
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.End,
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                IconButton(
-                                    onClick = { copyVerse(verse) },
-                                    modifier = Modifier.size(36.dp),
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.ContentCopy,
-                                        contentDescription = "Copier le verset",
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
-                                IconButton(
-                                    onClick = { shareVerse(verse) },
-                                    modifier = Modifier.size(36.dp),
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Share,
-                                        contentDescription = "Partager le verset",
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
-                                IconButton(
-                                    onClick = { viewModel.toggleBookmark(verse, book?.name ?: "") },
-                                    modifier = Modifier.size(36.dp),
-                                ) {
-                                    Icon(
-                                        imageVector = if (verse.isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                                        contentDescription = if (verse.isFavorite) "Retirer des favoris" else "Ajouter aux favoris",
-                                        tint = if (verse.isFavorite) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
-                            }
+                        // Bouton Partager en Image
+                        IconButton(
+                            onClick = { VerseImageShareHelper.shareVerseAsImage(context, verse, book?.name ?: "") },
+                            modifier = Modifier.size(32.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Share,
+                                contentDescription = "Partager en image",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+
+                        // Bouton Favori
+                        IconButton(
+                            onClick = { viewModel.toggleBookmark(verse, book?.name ?: "") },
+                            modifier = Modifier.size(32.dp),
+                        ) {
+                            Icon(
+                                imageVector = if (verse.isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                                contentDescription = "Favori",
+                                tint = if (verse.isFavorite) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                         }
                     }
                     HorizontalDivider(
