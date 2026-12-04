@@ -1,6 +1,5 @@
 package com.example.bible.ui.ecrans
 
-import android.content.Intent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -16,19 +15,19 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.bible.domain.model.Bookmark
+import com.example.bible.domain.model.Verse
+import com.example.bible.ui.composants.ShareOptionsDialog
 
 @Composable
 fun FavoritesScreen(
     viewModel: FavoritesViewModel = viewModel(),
 ) {
     val bookmarks by viewModel.bookmarks.collectAsState()
-    val context = LocalContext.current
 
     Column(
         modifier = Modifier
@@ -104,17 +103,6 @@ fun FavoritesScreen(
                         onDelete = {
                             viewModel.removeBookmark(bookmark)
                         },
-                        onShare = {
-                            val shareIntent = Intent().apply {
-                                action = Intent.ACTION_SEND
-                                type = "text/plain"
-                                putExtra(
-                                    Intent.EXTRA_TEXT,
-                                    "\"${bookmark.verseText}\"\n— ${bookmark.bookName} ${bookmark.chapter}:${bookmark.verseNumber} (La Sainte Bible)"
-                                )
-                            }
-                            context.startActivity(Intent.createChooser(shareIntent, "Partager le verset"))
-                        },
                         onUpdateNote = { newNote ->
                             viewModel.updateNote(bookmark, newNote)
                         },
@@ -130,11 +118,11 @@ fun VerseCard(
     bookmark: Bookmark,
     modifier: Modifier = Modifier,
     onDelete: () -> Unit,
-    onShare: () -> Unit,
     onUpdateNote: (String) -> Unit,
     onClick: () -> Unit = {},
 ) {
     var showNoteDialog by remember { mutableStateOf(false) }
+    var showShareDialog by remember { mutableStateOf(false) }
     var noteText by remember { mutableStateOf(bookmark.note) }
 
     Card(
@@ -170,8 +158,8 @@ fun VerseCard(
                             tint = if (bookmark.note.isNotBlank()) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    // M3 Button for Share
-                    IconButton(onClick = onShare) {
+                    // M3 Button for Share (Using ShareOptionsDialog - uniform with Accueil & Lecture)
+                    IconButton(onClick = { showShareDialog = true }) {
                         Icon(
                             imageVector = Icons.Default.Share,
                             contentDescription = "Partager",
@@ -255,6 +243,20 @@ fun VerseCard(
                     Text("Annuler")
                 }
             },
+        )
+    }
+
+    if (showShareDialog) {
+        ShareOptionsDialog(
+            verse = Verse(
+                id = bookmark.verseId,
+                bookId = 0,
+                chapter = bookmark.chapter,
+                verseNumber = bookmark.verseNumber,
+                text = bookmark.verseText,
+            ),
+            bookName = bookmark.bookName,
+            onDismiss = { showShareDialog = false },
         )
     }
 }
