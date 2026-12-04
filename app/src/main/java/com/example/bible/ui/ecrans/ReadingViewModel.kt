@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bible.data.local.BibleDatabaseHelper
+import com.example.bible.data.local.ReadingPreferences
 import com.example.bible.data.local.UserDatabase
 import com.example.bible.data.repository.BibleRepository
 import com.example.bible.domain.model.Book
@@ -21,10 +22,12 @@ class ReadingViewModel(application: Application) : AndroidViewModel(application)
         bookmarkDao = UserDatabase.getDatabase(application).bookmarkDao(),
     )
 
-    private val _currentBookId = MutableStateFlow(1) // Genèse
+    private val lastRead = ReadingPreferences.getLastRead(application)
+
+    private val _currentBookId = MutableStateFlow(lastRead.first)
     val currentBookId: StateFlow<Int> = _currentBookId.asStateFlow()
 
-    private val _currentChapter = MutableStateFlow(1)
+    private val _currentChapter = MutableStateFlow(lastRead.third)
     val currentChapter: StateFlow<Int> = _currentChapter.asStateFlow()
 
     val allBooks: StateFlow<List<Book>> = repository.getAllBooks()
@@ -47,6 +50,10 @@ class ReadingViewModel(application: Application) : AndroidViewModel(application)
     fun loadChapter(bookId: Int, chapter: Int) {
         _currentBookId.value = bookId
         _currentChapter.value = chapter
+        val bName = allBooks.value.find { it.id == bookId }?.name ?: ""
+        if (bName.isNotEmpty()) {
+            ReadingPreferences.saveLastRead(getApplication(), bookId, bName, chapter)
+        }
     }
 
     fun nextChapter() {
@@ -54,15 +61,28 @@ class ReadingViewModel(application: Application) : AndroidViewModel(application)
         val currentCh = _currentChapter.value
         val booksList = allBooks.value
 
+        val newChapter: Int
+        val newBookId: Int
+
         if (currentCh < book.chapters) {
-            _currentChapter.value = currentCh + 1
+            newChapter = currentCh + 1
+            newBookId = book.id
+            _currentChapter.value = newChapter
         } else {
             val currentIndex = booksList.indexOfFirst { it.id == book.id }
             if (currentIndex != -1 && currentIndex < booksList.size - 1) {
                 val nextBook = booksList[currentIndex + 1]
-                _currentBookId.value = nextBook.id
-                _currentChapter.value = 1
+                newBookId = nextBook.id
+                newChapter = 1
+                _currentBookId.value = newBookId
+                _currentChapter.value = newChapter
+            } else {
+                return
             }
+        }
+        val bName = allBooks.value.find { it.id == newBookId }?.name ?: ""
+        if (bName.isNotEmpty()) {
+            ReadingPreferences.saveLastRead(getApplication(), newBookId, bName, newChapter)
         }
     }
 
@@ -71,15 +91,28 @@ class ReadingViewModel(application: Application) : AndroidViewModel(application)
         val currentCh = _currentChapter.value
         val booksList = allBooks.value
 
+        val newChapter: Int
+        val newBookId: Int
+
         if (currentCh > 1) {
-            _currentChapter.value = currentCh - 1
+            newChapter = currentCh - 1
+            newBookId = book.id
+            _currentChapter.value = newChapter
         } else {
             val currentIndex = booksList.indexOfFirst { it.id == book.id }
             if (currentIndex > 0) {
                 val prevBook = booksList[currentIndex - 1]
-                _currentBookId.value = prevBook.id
-                _currentChapter.value = prevBook.chapters
+                newBookId = prevBook.id
+                newChapter = prevBook.chapters
+                _currentBookId.value = newBookId
+                _currentChapter.value = newChapter
+            } else {
+                return
             }
+        }
+        val bName = allBooks.value.find { it.id == newBookId }?.name ?: ""
+        if (bName.isNotEmpty()) {
+            ReadingPreferences.saveLastRead(getApplication(), newBookId, bName, newChapter)
         }
     }
 

@@ -106,9 +106,6 @@ fun MainApp() {
                         readingViewModel.loadChapter(book.id, chapter)
                         selectedTab = 1
                     },
-                    onNavigateTab = { tabIndex ->
-                        selectedTab = tabIndex
-                    },
                 )
                 1 -> ReadingScreen(
                     viewModel = readingViewModel,

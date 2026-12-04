@@ -15,7 +15,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Book
-import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
@@ -29,7 +28,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -44,7 +42,6 @@ import com.example.bible.domain.model.Verse
 fun HomeScreen(
     viewModel: HomeViewModel = viewModel(),
     onBookChapterSelected: (Book, Int) -> Unit = { _, _ -> },
-    onNavigateTab: (Int) -> Unit = {}, // 0: Home, 1: Reading, 2: Favorites, 3: Search
 ) {
     val context = LocalContext.current
     val books by viewModel.books.collectAsState()
@@ -53,14 +50,21 @@ fun HomeScreen(
     val searchQuery by viewModel.searchQuery.collectAsState()
     val verseOfDay by viewModel.verseOfTheDay.collectAsState()
     val verseOfDayBook by viewModel.verseOfDayBook.collectAsState()
+    val lastRead by viewModel.lastRead.collectAsState()
+
+    // Rafraîchir les infos de lecture au retour sur l'accueil
+    LaunchedEffect(Unit) {
+        viewModel.refreshLastRead()
+    }
 
     var showBookSelectionModal by remember { mutableStateOf(false) }
     var selectedBookForChapter by remember { mutableStateOf<Book?>(null) }
 
-    // Reprendre la lecture (par défaut Jean 3 si non sélectionné)
-    val defaultChapter = 3
-    val defaultBook = remember(allBooks) {
-        allBooks.find { it.name.contains("Jean", ignoreCase = true) } ?: allBooks.firstOrNull()
+    // Livre et chapitre de la dernière lecture (Dynamique)
+    val lastBookId = lastRead.first
+    val lastChapter = lastRead.third
+    val resumeBook = remember(allBooks, lastBookId) {
+        allBooks.find { it.id == lastBookId } ?: allBooks.firstOrNull()
     }
 
     val scrollState = rememberScrollState()
@@ -70,10 +74,10 @@ fun HomeScreen(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .verticalScroll(scrollState)
-            .padding(horizontal = 20.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(22.dp),
+            .padding(horizontal = 20.dp, vertical = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
-        // --- 1. EN-TÊTE PROFESSIONNEL ---
+        // --- 1. EN-TÊTE ÉLÉGANT & MINIMALISTE ---
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -81,16 +85,16 @@ fun HomeScreen(
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    text = "Bonjour ✨",
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontWeight = FontWeight.Medium,
-                )
-                Text(
                     text = "La Sainte Bible",
                     style = MaterialTheme.typography.headlineLarge,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary,
+                )
+                Text(
+                    text = "Traduction Louis Segond",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.secondary,
+                    fontWeight = FontWeight.Medium,
                 )
             }
             Box(
@@ -109,7 +113,7 @@ fun HomeScreen(
             }
         }
 
-        // --- 2. CARTE "VERSET DU JOUR" (Design YouVersion Premium) ---
+        // --- 2. VERSET DU JOUR ---
         verseOfDay?.let { verse ->
             val bookName = verseOfDayBook?.name ?: "Psaumes"
             ProfessionalVerseOfDayCard(
@@ -135,51 +139,12 @@ fun HomeScreen(
             )
         }
 
-        // --- 3. RACCOURCIS RAPIDES (HUB PROFESSIONNEL) ---
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(
-                text = "Accès rapide",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary,
-            )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                QuickActionItem(
-                    title = "Lecteur",
-                    icon = Icons.Default.Book,
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                    contentColor = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.weight(1f),
-                    onClick = { onNavigateTab(1) },
-                )
-                QuickActionItem(
-                    title = "Rechercher",
-                    icon = Icons.Default.Search,
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                    contentColor = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.weight(1f),
-                    onClick = { onNavigateTab(3) },
-                )
-                QuickActionItem(
-                    title = "Favoris",
-                    icon = Icons.Default.Bookmark,
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                    contentColor = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.weight(1f),
-                    onClick = { onNavigateTab(2) },
-                )
-            }
-        }
-
-        // --- 4. CARTE "REPRENDRE MA LECTURE" ---
-        defaultBook?.let { b ->
+        // --- 3. REPRENDRE MA LECTURE (DYNAMIQUE) ---
+        resumeBook?.let { b ->
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable { onBookChapterSelected(b, defaultChapter) },
+                    .clickable { onBookChapterSelected(b, lastChapter) },
                 shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.surface,
@@ -219,7 +184,7 @@ fun HomeScreen(
                                 fontWeight = FontWeight.Medium,
                             )
                             Text(
-                                text = "${b.name} - Chapitre $defaultChapter",
+                                text = "${b.name} - Chapitre $lastChapter",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.primary,
@@ -235,7 +200,7 @@ fun HomeScreen(
             }
         }
 
-        // --- 5. EXPLORER LA BIBLE (PAR TESTAMENT) ---
+        // --- 4. EXPLORER LA BIBLE (PAR TESTAMENT) ---
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(
                 text = "Explorer les Écritures",
@@ -276,7 +241,7 @@ fun HomeScreen(
             }
         }
 
-        // --- 6. BOUTON PRINCIPAL "EXPLORER LES 66 LIVRES" ---
+        // --- 5. BOUTON PRINCIPAL "EXPLORER LES 66 LIVRES" ---
         Button(
             onClick = {
                 viewModel.selectTestament("TOUS")
@@ -560,7 +525,7 @@ fun ProfessionalVerseOfDayCard(
                     }
                 }
 
-                TextButton(onClick = onReadChapter) {
+            TextButton(onClick = onReadChapter) {
                     Text(
                         text = "Lire le chapitre",
                         color = MaterialTheme.colorScheme.secondary,
@@ -568,47 +533,6 @@ fun ProfessionalVerseOfDayCard(
                     )
                 }
             }
-        }
-    }
-}
-
-@Composable
-fun QuickActionItem(
-    title: String,
-    icon: ImageVector,
-    containerColor: Color,
-    contentColor: Color,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit,
-) {
-    Card(
-        modifier = modifier
-            .height(78.dp)
-            .clickable(onClick = onClick),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = containerColor),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = title,
-                tint = contentColor,
-                modifier = Modifier.size(24.dp),
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = title,
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
         }
     }
 }
