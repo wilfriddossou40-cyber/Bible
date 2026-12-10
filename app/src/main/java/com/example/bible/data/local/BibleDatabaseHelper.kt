@@ -6,6 +6,8 @@ import com.example.bible.domain.model.Book
 import com.example.bible.domain.model.Verse
 import java.io.File
 import java.io.FileOutputStream
+import java.text.Normalizer
+import java.util.Locale
 
 class BibleDatabaseHelper(private val context: Context) {
 
@@ -114,31 +116,69 @@ class BibleDatabaseHelper(private val context: Context) {
 
     fun searchVerses(query: String): List<Verse> {
         val list = mutableListOf<Verse>()
-        val db = getDatabase()
-        db.rawQuery(
-            "SELECT id, book_id, chapter, verse, text FROM verses WHERE text LIKE ? LIMIT 100",
-            arrayOf("%$query%"),
-        ).use { cursor ->
-            val idIndex = cursor.getColumnIndexOrThrow("id")
-            val bookIdIndex = cursor.getColumnIndexOrThrow("book_id")
-            val chapterIndex = cursor.getColumnIndexOrThrow("chapter")
-            val verseIndex = cursor.getColumnIndexOrThrow("verse")
-            val textIndex = cursor.getColumnIndexOrThrow("text")
+        // La saisie et le texte SQL sont normalisés pour ignorer accents et casse.
+        val normalizedQuery = normalizeSearchText(query).trim()
+        if (normalizedQuery.isBlank()) return list
 
-            while (cursor.moveToNext()) {
-                list.add(
-                    Verse(
-                        id = cursor.getInt(idIndex),
-                        bookId = cursor.getInt(bookIdIndex),
-                        chapter = cursor.getInt(chapterIndex),
-                        verseNumber = cursor.getInt(verseIndex),
-                        text = cursor.getString(textIndex) ?: "",
-                    ),
-                )
+        val db = getDatabase()
+        val searchPattern = buildSearchPattern(normalizedQuery)
+        try {
+            db.rawQuery(
+                "SELECT id, book_id, chapter, verse, text FROM verses WHERE text LIKE ? ESCAPE '\\' ORDER BY book_id, chapter, verse",
+                arrayOf(searchPattern),
+            ).use { cursor ->
+                val idIndex = cursor.getColumnIndexOrThrow("id")
+                val bookIdIndex = cursor.getColumnIndexOrThrow("book_id")
+                val chapterIndex = cursor.getColumnIndexOrThrow("chapter")
+                val verseIndex = cursor.getColumnIndexOrThrow("verse")
+                val textIndex = cursor.getColumnIndexOrThrow("text")
+
+                while (cursor.moveToNext() && list.size < 100) {
+                    val verseText = cursor.getString(textIndex) ?: ""
+                    if (normalizeSearchText(verseText).contains(normalizedQuery)) {
+                        list.add(
+                            Verse(
+                                id = cursor.getInt(idIndex),
+                                bookId = cursor.getInt(bookIdIndex),
+                                chapter = cursor.getInt(chapterIndex),
+                                verseNumber = cursor.getInt(verseIndex),
+                                text = verseText,
+                            ),
+                        )
+                    }
+                }
             }
+        } finally {
+            db.close()
         }
-        db.close()
         return list
+    }
+
+    private fun normalizeSearchText(text: String): String {
+        // NFD sépare les lettres de leurs accents ; æ et œ sont traités explicitement.
+        return Normalizer.normalize(text, Normalizer.Form.NFD)
+            .replace("\\p{Mn}+".toRegex(), "")
+            .replace("æ", "ae", ignoreCase = true)
+            .replace("œ", "oe", ignoreCase = true)
+            .lowercase(Locale.ROOT)
+    }
+
+    private fun buildSearchPattern(normalizedQuery: String): String {
+        // LIKE ne sait pas ignorer les accents : _ laisse passer leur caractère, puis Kotlin vérifie exactement le texte normalisé.
+        return buildString {
+            append('%')
+            normalizedQuery.forEach { character ->
+                when {
+                    character in "aeioucny" -> append('_')
+                    character == '\\' || character == '%' || character == '_' -> {
+                        append('\\')
+                        append(character)
+                    }
+                    else -> append(character)
+                }
+            }
+            append('%')
+        }
     }
 
     fun getRandomVerse(): Verse? {
