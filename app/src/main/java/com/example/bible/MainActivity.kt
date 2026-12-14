@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.bible.ui.ecrans.FavoritesScreen
+import com.example.bible.ui.ecrans.FavoritesViewModel
 import com.example.bible.ui.ecrans.HomeScreen
 import com.example.bible.ui.ecrans.ReadingScreen
 import com.example.bible.ui.ecrans.ReadingViewModel

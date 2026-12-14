@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.combine
 
 class BibleRepository(
     private val bibleHelper: BibleDatabaseHelper,
@@ -27,7 +28,10 @@ class BibleRepository(
 
     fun getVersesForChapter(bookId: Int, chapter: Int): Flow<List<Verse>> = flow {
         emit(bibleHelper.getVersesForChapter(bookId, chapter))
-    }.flowOn(Dispatchers.IO)
+    }.flowOn(Dispatchers.IO).combine(getAllBookmarks()) { verses, bookmarks ->
+        val favoriteVerseIds = bookmarks.map { it.verseId }.toSet()
+        verses.map { verse -> verse.copy(isFavorite = verse.id in favoriteVerseIds) }
+    }
 
     fun searchVerses(query: String): Flow<List<Verse>> = flow {
         emit(bibleHelper.searchVerses(query))
